@@ -1,0 +1,284 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 3
+        && request.auth.token.email.size() <= 160;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'amanstore231@gmail.com';
+    }
+
+    function isStoreMember(storeId) {
+      return exists(/databases/$(database)/documents/stores/$(storeId)) && (
+        isAdmin() ||
+        request.auth.token.email in get(/databases/$(database)/documents/stores/$(storeId)).data.staffEmails
+      );
+    }
+
+    // Entity Validators
+    function isValidStore(data) {
+      return data.keys().hasAll([
+          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
+        && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
+        && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
+          'stock', 'minStock', 'staffEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
+          'stock', 'minStock', 'staffEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.barcode is string && data.barcode.size() >= 1 && data.barcode.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category in ['Sembako', 'Minuman', 'Snack', 'Kebersihan', 'Rokok', 'Lainnya']
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20
+        && data.buyPrice is number && data.buyPrice >= 0
+        && data.sellPrice is number && data.sellPrice >= 0
+        && data.stock is number && data.stock >= 0
+        && data.minStock is number && data.minStock >= 0
+        && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
+        && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHeldCart(data) {
+      return data.keys().hasAll([
+          'label', 'note', 'items', 'ppnEnabled', 'heldAt', 'staffEmails', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'label', 'note', 'items', 'ppnEnabled', 'heldAt', 'staffEmails', 'createdAt'
+        ])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.note is string && data.note.size() <= 200
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
+        && data.items[0] is map
+        && data.ppnEnabled is bool
+        && data.heldAt is string && data.heldAt.size() >= 1 && data.heldAt.size() <= 40
+        && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
+        && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'receiptNo', 'createdAtIso', 'items', 'subtotal', 'totalDiscount',
+          'ppnEnabled', 'taxAmount', 'grandTotal', 'totalCost', 'profit',
+          'paymentMethod', 'cashReceived', 'change', 'referenceNo',
+          'cashierEmail', 'staffEmails', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'receiptNo', 'createdAtIso', 'items', 'subtotal', 'totalDiscount',
+          'ppnEnabled', 'taxAmount', 'grandTotal', 'totalCost', 'profit',
+          'paymentMethod', 'cashReceived', 'change', 'referenceNo',
+          'cashierEmail', 'staffEmails', 'createdAt'
+        ])
+        && data.receiptNo is string && data.receiptNo.size() >= 1 && data.receiptNo.size() <= 40
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 40
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 200
+        && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0
+        && data.totalDiscount is number && data.totalDiscount >= 0
+        && data.ppnEnabled is bool
+        && data.taxAmount is number && data.taxAmount >= 0
+        && data.grandTotal is number && data.grandTotal >= 0
+        && data.totalCost is number && data.totalCost >= 0
+        && data.profit is number
+        && data.paymentMethod in ['Tunai', 'QRIS', 'Debit/Kartu']
+        && data.cashReceived is number && data.cashReceived >= 0
+        && data.change is number && data.change >= 0
+        && data.referenceNo is string && data.referenceNo.size() <= 80
+        && data.cashierEmail is string && data.cashierEmail.size() >= 3 && data.cashierEmail.size() <= 160
+        && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
+        && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStockLog(data) {
+      return data.keys().hasAll([
+          'productId', 'barcode', 'productName', 'qtyAdded', 'previousStock',
+          'newStock', 'buyPrice', 'note', 'actorEmail', 'staffEmails', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'productId', 'barcode', 'productName', 'qtyAdded', 'previousStock',
+          'newStock', 'buyPrice', 'note', 'actorEmail', 'staffEmails', 'createdAt'
+        ])
+        && isValidId(data.productId)
+        && data.barcode is string && data.barcode.size() >= 1 && data.barcode.size() <= 64
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.qtyAdded is number && data.qtyAdded > 0
+        && data.previousStock is number && data.previousStock >= 0
+        && data.newStock is number && data.newStock >= 0
+        && data.buyPrice is number && data.buyPrice >= 0
+        && data.note is string && data.note.size() <= 200
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160
+        && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
+        && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && isVerifiedUser() && (
+        isAdmin() || request.auth.token.email in existing().staffEmails
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() || request.auth.token.email in existing().staffEmails
+      );
+      allow create: if isValidId(storeId)
+        && isAdmin()
+        && isValidStore(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(storeId)
+        && isAdmin()
+        && isValidStore(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'staffEmails', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /products/{productId} {
+        allow get: if isValidId(storeId) && isValidId(productId) && isVerifiedUser() && isStoreMember(storeId);
+        allow list: if isVerifiedUser() && (
+          isAdmin() || request.auth.token.email in existing().staffEmails
+        );
+        allow create: if isValidId(storeId)
+          && isValidId(productId)
+          && isVerifiedUser()
+          && isValidProduct(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreMember(storeId);
+        allow update: if isValidId(storeId)
+          && isValidId(productId)
+          && isVerifiedUser()
+          && isValidProduct(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isStoreMember(storeId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'buyPrice', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice', 'stock', 'minStock', 'updatedAt'
+            ])
+            || (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails', 'updatedAt']))
+          );
+        allow delete: if isValidId(storeId) && isValidId(productId) && isVerifiedUser() && isStoreMember(storeId);
+      }
+
+      match /heldCarts/{heldCartId} {
+        allow get: if isValidId(storeId) && isValidId(heldCartId) && isVerifiedUser() && isStoreMember(storeId);
+        allow list: if isVerifiedUser() && (
+          isAdmin() || request.auth.token.email in existing().staffEmails
+        );
+        allow create: if isValidId(storeId)
+          && isValidId(heldCartId)
+          && isVerifiedUser()
+          && isValidHeldCart(incoming())
+          && incoming().createdAt == request.time
+          && isStoreMember(storeId);
+        allow update: if isValidId(storeId)
+          && isValidId(heldCartId)
+          && isAdmin()
+          && isValidHeldCart(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails']);
+        allow delete: if isValidId(storeId) && isValidId(heldCartId) && isVerifiedUser() && isStoreMember(storeId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isValidId(storeId) && isValidId(transactionId) && isVerifiedUser() && isStoreMember(storeId);
+        allow list: if isVerifiedUser() && (
+          isAdmin() || request.auth.token.email in existing().staffEmails
+        );
+        allow create: if isValidId(storeId)
+          && isValidId(transactionId)
+          && isVerifiedUser()
+          && isValidTransaction(incoming())
+          && incoming().cashierEmail == request.auth.token.email
+          && incoming().createdAt == request.time
+          && isStoreMember(storeId);
+        allow update: if isValidId(storeId)
+          && isValidId(transactionId)
+          && isAdmin()
+          && isValidTransaction(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().cashierEmail == existing().cashierEmail
+          && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails']);
+        allow delete: if isValidId(storeId) && isValidId(transactionId) && isAdmin();
+      }
+
+      match /stockLogs/{logId} {
+        allow get: if isValidId(storeId) && isValidId(logId) && isVerifiedUser() && isStoreMember(storeId);
+        allow list: if isVerifiedUser() && (
+          isAdmin() || request.auth.token.email in existing().staffEmails
+        );
+        allow create: if isValidId(storeId)
+          && isValidId(logId)
+          && isVerifiedUser()
+          && isValidStockLog(incoming())
+          && incoming().actorEmail == request.auth.token.email
+          && incoming().createdAt == request.time
+          && isStoreMember(storeId);
+        allow update: if isValidId(storeId)
+          && isValidId(logId)
+          && isAdmin()
+          && isValidStockLog(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().actorEmail == existing().actorEmail
+          && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails']);
+        allow delete: if isValidId(storeId) && isValidId(logId) && isAdmin();
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KasirMart",
+  "description": "Aplikasi kasir Point of Sale (POS), manajemen stok, dan laporan shift harian untuk minimarket dan toko kelontong.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

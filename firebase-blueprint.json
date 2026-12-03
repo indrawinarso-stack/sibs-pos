@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "Store": {
+      "title": "Store",
+      "description": "Store configuration, ownership, and authorized staff access list for multi-device POS sync.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the minimarket."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the primary store owner."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified email of the primary store owner."
+        },
+        "staffEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized staff Google emails (max 20)."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial sample inventory has been seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server update timestamp."
+        }
+      },
+      "required": ["name", "ownerUid", "ownerEmail", "staffEmails", "seeded", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Minimarket inventory item synced in real time across all connected devices.",
+      "type": "object",
+      "properties": {
+        "barcode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "EAN-13 barcode or SKU code."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Sembako", "Minuman", "Snack", "Kebersihan", "Rokok", "Lainnya"],
+          "description": "Product category."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Unit of measure (pcs, pack, dus, btl, pch, sak, bks, kg)."
+        },
+        "buyPrice": {
+          "type": "number",
+          "description": "Cost / buy price in IDR."
+        },
+        "sellPrice": {
+          "type": "number",
+          "description": "Retail sell price in IDR."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Available stock count."
+        },
+        "minStock": {
+          "type": "number",
+          "description": "Low-stock alert threshold."
+        },
+        "staffEmails": {
+          "type": "array",
+          "description": "Authorized store staff emails for query-level rule enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server update timestamp."
+        }
+      },
+      "required": ["barcode", "name", "category", "unit", "buyPrice", "sellPrice", "stock", "minStock", "staffEmails", "createdAt", "updatedAt"]
+    },
+    "HeldCart": {
+      "title": "HeldCart",
+      "description": "Suspended customer cart saved for later resumption on any device.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display label for the held cart."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional note about the customer."
+        },
+        "items": {
+          "type": "array",
+          "description": "Cart line items (max 100)."
+        },
+        "ppnEnabled": {
+          "type": "boolean",
+          "description": "Whether 11% PPN tax is enabled."
+        },
+        "heldAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO timestamp when cart was held."
+        },
+        "staffEmails": {
+          "type": "array",
+          "description": "Authorized store staff emails for query-level rule enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp."
+        }
+      },
+      "required": ["label", "note", "items", "ppnEnabled", "heldAt", "staffEmails", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Completed POS checkout receipt and financial ledger record.",
+      "type": "object",
+      "properties": {
+        "receiptNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted receipt number."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO date-time string for daily shift grouping."
+        },
+        "items": {
+          "type": "array",
+          "description": "Sold line items (max 200)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Gross subtotal before item discounts."
+        },
+        "totalDiscount": {
+          "type": "number",
+          "description": "Total item-level discounts in IDR."
+        },
+        "ppnEnabled": {
+          "type": "boolean",
+          "description": "Whether PPN 11% was applied."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "Tax amount in IDR."
+        },
+        "grandTotal": {
+          "type": "number",
+          "description": "Final payable amount in IDR."
+        },
+        "totalCost": {
+          "type": "number",
+          "description": "Total buy cost of sold items in IDR."
+        },
+        "profit": {
+          "type": "number",
+          "description": "Gross profit in IDR."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Tunai", "QRIS", "Debit/Kartu"],
+          "description": "Payment method used."
+        },
+        "cashReceived": {
+          "type": "number",
+          "description": "Amount tendered."
+        },
+        "change": {
+          "type": "number",
+          "description": "Change returned for cash transactions."
+        },
+        "referenceNo": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional payment reference code."
+        },
+        "cashierEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Email of cashier device that recorded the transaction."
+        },
+        "staffEmails": {
+          "type": "array",
+          "description": "Authorized store staff emails for query-level rule enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp."
+        }
+      },
+      "required": [
+        "receiptNo",
+        "createdAtIso",
+        "items",
+        "subtotal",
+        "totalDiscount",
+        "ppnEnabled",
+        "taxAmount",
+        "grandTotal",
+        "totalCost",
+        "profit",
+        "paymentMethod",
+        "cashReceived",
+        "change",
+        "referenceNo",
+        "cashierEmail",
+        "staffEmails",
+        "createdAt"
+      ]
+    },
+    "StockInLog": {
+      "title": "StockInLog",
+      "description": "Audit log for incoming supplier restocks and Excel bulk imports.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of restocked product."
+        },
+        "barcode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Barcode of product."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Name of product."
+        },
+        "qtyAdded": {
+          "type": "number",
+          "description": "Quantity added."
+        },
+        "previousStock": {
+          "type": "number",
+          "description": "Stock before restock."
+        },
+        "newStock": {
+          "type": "number",
+          "description": "Stock after restock."
+        },
+        "buyPrice": {
+          "type": "number",
+          "description": "Unit buy price at time of restock."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Supplier or import note."
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Email of staff who logged the restock."
+        },
+        "staffEmails": {
+          "type": "array",
+          "description": "Authorized store staff emails for query-level rule enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp."
+        }
+      },
+      "required": [
+        "productId",
+        "barcode",
+        "productName",
+        "qtyAdded",
+        "previousStock",
+        "newStock",
+        "buyPrice",
+        "note",
+        "actorEmail",
+        "staffEmails",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Store root document holding owner metadata and authorized staff emails."
+    },
+    "/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store product catalog and live stock levels."
+    },
+    "/stores/{storeId}/heldCarts/{heldCartId}": {
+      "schema": { "$ref": "#/entities/HeldCart" },
+      "description": "Suspended customer carts shared across store devices."
+    },
+    "/stores/{storeId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Immutable daily sales transactions and profit records."
+    },
+    "/stores/{storeId}/stockLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StockInLog" },
+      "description": "Immutable audit trail of stock-in deliveries and bulk imports."
+    }
+  }
+}
