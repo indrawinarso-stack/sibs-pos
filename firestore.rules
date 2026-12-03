@@ -46,10 +46,14 @@ service cloud.firestore {
     // Entity Validators
     function isValidStore(data) {
       return data.keys().hasAll([
-          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded', 'createdAt', 'updatedAt'
+          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded',
+          'cashierUsername', 'cashierPassSalt', 'cashierPassHash',
+          'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded', 'createdAt', 'updatedAt'
+          'name', 'ownerUid', 'ownerEmail', 'staffEmails', 'seeded',
+          'cashierUsername', 'cashierPassSalt', 'cashierPassHash',
+          'createdAt', 'updatedAt'
         ])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
         && isValidId(data.ownerUid)
@@ -57,20 +61,24 @@ service cloud.firestore {
         && data.staffEmails is list && data.staffEmails.size() >= 1 && data.staffEmails.size() <= 20
         && data.staffEmails[0] is string && data.staffEmails[0].size() >= 3 && data.staffEmails[0].size() <= 160
         && data.seeded is bool
+        && data.cashierUsername is string && data.cashierUsername.size() >= 1 && data.cashierUsername.size() <= 60
+        && data.cashierPassSalt is string && data.cashierPassSalt.size() >= 1 && data.cashierPassSalt.size() <= 64
+        && data.cashierPassHash is string && data.cashierPassHash.size() >= 1 && data.cashierPassHash.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidProduct(data) {
       return data.keys().hasAll([
-          'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
+          'barcode', 'itemCode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
           'stock', 'minStock', 'staffEmails', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
+          'barcode', 'itemCode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice',
           'stock', 'minStock', 'staffEmails', 'createdAt', 'updatedAt'
         ])
         && data.barcode is string && data.barcode.size() >= 1 && data.barcode.size() <= 64
+        && data.itemCode is string && data.itemCode.size() <= 64
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
         && data.category in ['Sembako', 'Minuman', 'Snack', 'Kebersihan', 'Rokok', 'Lainnya']
         && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20
@@ -183,6 +191,7 @@ service cloud.firestore {
         && (
           incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'staffEmails', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['cashierUsername', 'cashierPassSalt', 'cashierPassHash', 'updatedAt'])
         );
       allow delete: if false;
 
@@ -207,11 +216,14 @@ service cloud.firestore {
           && isStoreMember(storeId)
           && (
             incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+            || (!('itemCode' in existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'itemCode', 'updatedAt']))
             || incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'buyPrice', 'updatedAt'])
+            || (!('itemCode' in existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'buyPrice', 'itemCode', 'updatedAt']))
             || incoming().diff(existing()).affectedKeys().hasOnly([
-              'barcode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice', 'stock', 'minStock', 'updatedAt'
+              'barcode', 'itemCode', 'name', 'category', 'unit', 'buyPrice', 'sellPrice', 'stock', 'minStock', 'updatedAt'
             ])
             || (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails', 'updatedAt']))
+            || (isAdmin() && !('itemCode' in existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['staffEmails', 'itemCode', 'updatedAt']))
           );
         allow delete: if isValidId(storeId) && isValidId(productId) && isVerifiedUser() && isStoreMember(storeId);
       }

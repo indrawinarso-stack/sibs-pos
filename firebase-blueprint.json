@@ -2,7 +2,7 @@
   "entities": {
     "Store": {
       "title": "Store",
-      "description": "Store configuration, ownership, and authorized staff access list for multi-device POS sync.",
+      "description": "Store configuration, cashier terminal lock hash, ownership, and authorized staff access list for multi-device POS sync.",
       "type": "object",
       "properties": {
         "name": {
@@ -32,6 +32,24 @@
           "type": "boolean",
           "description": "Whether initial sample inventory has been seeded."
         },
+        "cashierUsername": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Cashier shift login username (default: kasir 01)."
+        },
+        "cashierPassSalt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Hex salt for cashier terminal password hash."
+        },
+        "cashierPassHash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "SHA-256 hex hash of salted cashier terminal password."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -43,7 +61,18 @@
           "description": "Firestore server update timestamp."
         }
       },
-      "required": ["name", "ownerUid", "ownerEmail", "staffEmails", "seeded", "createdAt", "updatedAt"]
+      "required": [
+        "name",
+        "ownerUid",
+        "ownerEmail",
+        "staffEmails",
+        "seeded",
+        "cashierUsername",
+        "cashierPassSalt",
+        "cashierPassHash",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "Product": {
       "title": "Product",
@@ -55,6 +84,12 @@
           "minLength": 1,
           "maxLength": 64,
           "description": "EAN-13 barcode or SKU code."
+        },
+        "itemCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Internal item code displayed after barcode."
         },
         "name": {
           "type": "string",
@@ -104,7 +139,20 @@
           "description": "Firestore server update timestamp."
         }
       },
-      "required": ["barcode", "name", "category", "unit", "buyPrice", "sellPrice", "stock", "minStock", "staffEmails", "createdAt", "updatedAt"]
+      "required": [
+        "barcode",
+        "itemCode",
+        "name",
+        "category",
+        "unit",
+        "buyPrice",
+        "sellPrice",
+        "stock",
+        "minStock",
+        "staffEmails",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "HeldCart": {
       "title": "HeldCart",
@@ -330,7 +378,7 @@
   "firestore": {
     "/stores/{storeId}": {
       "schema": { "$ref": "#/entities/Store" },
-      "description": "Store root document holding owner metadata and authorized staff emails."
+      "description": "Store root document holding owner metadata, cashier terminal lock hash, and authorized staff emails."
     },
     "/stores/{storeId}/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },

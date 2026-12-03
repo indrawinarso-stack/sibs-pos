@@ -14,18 +14,23 @@ import { AppView, Transaction } from './types/pos';
 
 export default function App() {
   const {
+    firebaseUser,
+    googleEmail,
+    unauthorizedEmail,
+    isAdmin,
     isAuthenticated,
     authReady,
-    needsSetup,
     defaultUsername,
     username,
-    envManaged,
+    staffEmails,
     authError,
     isAuthSubmitting,
     storeLoading,
-    setupCashierCredentials,
+    signInWithGoogle,
+    signOutGoogle,
     loginWithCredentials,
     changeCashierPassword,
+    updateStaffEmails,
     signOutUser,
     products,
     cart,
@@ -95,13 +100,16 @@ export default function App() {
     return (
       <AuthGate
         authReady={authReady}
+        hasGoogleAuth={Boolean(firebaseUser)}
+        googleEmail={googleEmail}
+        unauthorizedEmail={unauthorizedEmail}
         isAuthenticated={isAuthenticated}
-        needsSetup={needsSetup}
         defaultUsername={defaultUsername}
         storeLoading={storeLoading}
         authError={authError}
         isSubmitting={isAuthSubmitting}
-        onSetup={setupCashierCredentials}
+        onGoogleSignIn={signInWithGoogle}
+        onGoogleSignOut={signOutGoogle}
         onLogin={loginWithCredentials}
       />
     );
@@ -186,7 +194,7 @@ export default function App() {
         {activeView === 'report' && (
           <SalesReportView
             transactions={transactions}
-            isAdmin={true}
+            isAdmin={isAdmin}
             onViewReceipt={(tx) => setReceiptTx(tx)}
             onResetDemoData={resetDemoData}
           />
@@ -240,10 +248,14 @@ export default function App() {
       <StaffAccessModal
         isOpen={isStaffAccessOpen}
         username={username}
-        envManaged={envManaged}
+        googleEmail={googleEmail}
+        isAdmin={isAdmin}
+        staffEmails={staffEmails}
         onClose={() => setIsStaffAccessOpen(false)}
         onChangePassword={changeCashierPassword}
+        onUpdateStaffEmails={updateStaffEmails}
         onSignOut={signOutUser}
+        onGoogleSignOut={signOutGoogle}
       />
 
       {/* Toast Notifications */}
